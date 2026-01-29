@@ -1,38 +1,55 @@
 import streamlit as st
 import pandas as pd
-import time 
 import os
 from datetime import datetime
 
-ts=time.time()
-date=datetime.fromtimestamp(ts).strftime("%d-%m-%Y")
-timestamp=datetime.fromtimestamp(ts).strftime("%H:%M-%S")
-
 from streamlit_autorefresh import st_autorefresh
 
-count = st_autorefresh(interval=2000, limit=100, key="fizzbuzzcounter")
 
-if count == 0:
-    st.write("Count is zero")
-elif count % 3 == 0 and count % 5 == 0:
-    st.write("FizzBuzz")
-elif count % 3 == 0:
-    st.write("Fizz")
-elif count % 5 == 0:
-    st.write("Buzz")
-else:
-    st.write(f"Count: {count}")
+st.set_page_config(page_title="Attendance Dashboard", layout="wide")
+st.title("Face Authentication Attendance Dashboard")
+st.caption("Shows punch-in / punch-out records written by `test.py`.")
 
+st_autorefresh(interval=2000, limit=None, key="attendance_refresh")
 
-attendance_path = os.path.join("Attendance", f"Attendance_{date}.csv")
-# Ensure Attendance folder exists
-os.makedirs(os.path.dirname(attendance_path), exist_ok=True)
+os.makedirs("Attendance", exist_ok=True)
+
+today = datetime.now().strftime("%d-%m-%Y")
+date_str = st.text_input("Date (DD-MM-YYYY)", value=today)
+
+attendance_path = os.path.join("Attendance", f"Attendance_{date_str}.csv")
 
 if os.path.exists(attendance_path):
     df = pd.read_csv(attendance_path)
-    st.dataframe(df.style.highlight_max(axis=0))
+
+    # Backward compat for old files with NAME,TIME
+    cols = [c.strip() for c in df.columns.tolist()]
+    if cols == ["NAME", "TIME"]:
+        df = df.rename(columns={"TIME": "PUNCH_IN"})
+        df["PUNCH_OUT"] = ""
+
+    for col in ["NAME", "PUNCH_IN", "PUNCH_OUT"]:
+        if col not in df.columns:
+            df[col] = ""
+
+    df = df[["NAME", "PUNCH_IN", "PUNCH_OUT"]].copy()
+    st.subheader(f"Attendance for {date_str}")
+    st.dataframe(df, use_container_width=True)
+
+    total = len(df)
+    punched_in = int((df["PUNCH_IN"].astype(str) != "").sum())
+    punched_out = int((df["PUNCH_OUT"].astype(str) != "").sum())
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Rows", total)
+    c2.metric("Punch-ins", punched_in)
+    c3.metric("Punch-outs", punched_out)
+
+    st.download_button(
+        "Download CSV",
+        data=df.to_csv(index=False).encode("utf-8"),
+        file_name=os.path.basename(attendance_path),
+        mime="text/csv",
+    )
 else:
-    # Show an empty attendance table and a helpful message
-    st.info(f"No attendance file found for {date}. Run the recognizer to create one.")
-    empty_df = pd.DataFrame(columns=["NAME", "TIME"])
-    st.dataframe(empty_df)
+    st.info(f"No attendance file found for {date_str}. Run `python test.py` and press `i`/`o` to create entries.")
+    st.dataframe(pd.DataFrame(columns=["NAME", "PUNCH_IN", "PUNCH_OUT"]), use_container_width=True)
