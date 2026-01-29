@@ -112,4 +112,4 @@ If you need a measurable accuracy number, add a proper train/test split and eval
 ## Notes / troubleshooting
 
 - If you get missing file errors for `data/names.pkl` or `data/faces_data.pkl`, run `add_faces.py` first to generate them.
-- If voice feedback fails, ensure you’re on Windows and `pywin32` installed (it’s in `requirements.txt`).
+- If voice feedback fails, ensure you’re on Windows and `pywin32` installed (it’s in `requirements.txt`)...
