@@ -1,0 +1,7 @@
+streamlit
+pandas
+streamlit-autorefresh
+opencv-python
+numpy
+scikit-learn
+pywin32
